@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Default values of settings.
  *
@@ -7,12 +8,10 @@
  */
 
 $conf['enabled'] = 1;
-$conf['date'] = 1;
-$conf['time'] = 1;
-$conf['ip']  = 1;
+$conf['ip'] = 1;
 $conf['user'] = 1;
-$conf['host_name'] = 1;
+// off by default: this is a blocking reverse DNS lookup on every request
+$conf['host_name'] = 0;
 $conf['query_string'] = 1;
 $conf['user_agent'] = 1;
 $conf['ns_exclude'] = '';
-$conf['monthly'] = 0;

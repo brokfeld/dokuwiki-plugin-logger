@@ -3,5 +3,5 @@ author tracyhatemice
 email  tracyhatemice@users.noreply.github.com
 date   2026-08-20
 name   Logged Plugin
-desc   This plugin logs every request of DokuWiki. It logs the date, time, ip, username, host name, query string and user agent.
+desc   Logs every page and media request through DokuWiki's own log facility, viewable in the Log Viewer admin panel.
 url    https://github.com/tracyhatemice/dokuwiki-plugin-logged

@@ -1,141 +1,119 @@
 <?php
 
 /**
- * DokuWiki Plugin logger (Action Component)
+ * DokuWiki Plugin logged (Action Component)
+ *
+ * Records every page and media request through DokuWiki's own logging
+ * facility, which handles daily rotation, the $conf['dontlog'] kill switch
+ * and — by way of the bundled logviewer plugin — the admin interface.
  *
  * @license GPL 2 http://www.gnu.org/licenses/gpl-2.0.html
- * @author Jens Brokfeld <geofreak.de@gmail.com>
+ * @author  Jens Brokfeld <geofreak.de@gmail.com>
  */
+
+use dokuwiki\Extension\ActionPlugin;
+use dokuwiki\Extension\Event;
+use dokuwiki\Extension\EventHandler;
+use dokuwiki\Logger;
+use dokuwiki\plugin\logged\RequestRecord;
+
 // must be run within Dokuwiki
-if (!defined('DOKU_INC'))
-    die();
+if (!defined('DOKU_INC')) die();
 
-class action_plugin_logger_logging extends DokuWiki_Action_Plugin {
+class action_plugin_logged_logging extends ActionPlugin
+{
+    /** The log facility, and so also the directory name below $conf['logdir'] */
+    public const FACILITY = 'logged';
 
-    /**
-     * Registers a callback function for a given event
-     *
-     * @param Doku_Event_Handler $controller DokuWiki's event controller object
-     * @return void
-     */
-    public function register(Doku_Event_Handler $controller) {
-        #Log dokuwiki page requests
-        $controller->register_hook('ACTION_ACT_PREPROCESS', 'BEFORE', $this, 'handle_before', array());
+    /** @inheritdoc */
+    public function register(EventHandler $controller): void
+    {
+        // wiki page requests
+        $controller->register_hook('ACTION_ACT_PREPROCESS', 'BEFORE', $this, 'logPageRequest');
 
-        #Log dokuwiki media files requests
-        $controller->register_hook('FETCH_MEDIA_STATUS', 'BEFORE', $this, 'handle_before', array());
+        // media file requests
+        $controller->register_hook('FETCH_MEDIA_STATUS', 'BEFORE', $this, 'logMediaRequest');
     }
 
     /**
+     * Log a wiki page request.
      *
+     * The event carries the action name. Button submits can still deliver it as
+     * an array key, the same shape act_clean() guards against.
      */
-    function handle_before(&$event, $param) {
-        $this->_log();
-    }
+    public function logPageRequest(Event $event, mixed $param): void
+    {
+        global $ID;
 
-    /**
-     * This function logs the current request to dokuwiki.
-     * @global type $conf
-     */
-    function _log() {
-        global $conf;
-
-        #Logger is enabled
-        if ($this->getConf('enabled') === 1) {
-            #-----------------------------------------------------------------------
-            #
-            #log dataset variable (empty)
-            $log_dataset = "";
-
-            #current timestamp
-            $timestamp = time();
-
-            #-----------------------------------------------------------------------
-            #
-            #Check date option
-            if ($this->getConf('date') === 1) {
-                $log_dataset .= ";" . '"' . date("Y-m-d", $timestamp) . '"';
-            }
-
-            #Check time option
-            if ($this->getConf('time') === 1) {
-                $log_dataset .= ";" . '"' . date("H:i:s", $timestamp) . '"';
-            }
-
-            #Check ip option
-            if ($this->getConf('ip') === 1) {
-                $log_dataset .= ";" . '"' . $_SERVER['REMOTE_ADDR'] . '"';
-            }
-
-            #Check user option
-            if ($this->getConf('user') === 1) {
-                if (isset($_SERVER['REMOTE_USER'])) {
-                    $log_dataset .= ";" . '"' . $_SERVER['REMOTE_USER'] . '"';
-                } else {
-                    $log_dataset .= ";\"\"";
-                }
-            }
-
-            #Check pc name option gethostbyaddr
-            if ($this->getConf('host_name') === 1) {
-                $log_dataset .= ";" . '"' . gethostbyaddr($_SERVER['REMOTE_ADDR']) . '"';
-            }
-
-
-            #Check query string option
-            if ($this->getConf('query_string') === 1) {
-                $log_dataset .= ";" . '"' . $_SERVER['QUERY_STRING'] . '"';
-            }
-
-            #Check user agent option
-            if ($this->getConf('user_agent') === 1) {
-                $log_dataset .= ";" . '"' . $_SERVER['HTTP_USER_AGENT'] . '"';
-            }
-
-
-
-            #-----------------------------------------------------------------------
-            #
-            #Remove the first delimiter (;)
-            $log_dataset = substr($log_dataset, 1);
-
-
-            #Check monthly option
-            if ($this->getConf('monthly') === 1) {
-                $log_filename = date("Y-m", $timestamp) . '.csv';
-            } else {
-                $log_filename = date("Y", $timestamp) . '.csv';
-            }
-
-            $ns_exclude = $this->getConf('ns_exclude');
-            if ($ns_exclude == '') {
-              #-----------------------------------------------------------------------
-              #
-              #Save log dataset
-              io_saveFile($conf['mediadir'] . '/admin/logs/' . $log_filename, "$log_dataset\n", true);
-              #-----------------------------------------------------------------------
-            }else{
-              $nsArray = explode(';',$ns_exclude);
-
-              #Check, if logging is desired
-              $doLogging = true;
-              for ($i=0; $i < sizeof($nsArray); $i++) {
-                $ns = 'id=' . $nsArray[$i];
-                if(strpos($_SERVER['QUERY_STRING'],$ns)===0){
-                  $doLogging = false;
-                  break;
-                }
-              }
-
-              #Save log dataset
-              if($doLogging){
-                io_saveFile($conf['mediadir'] . '/admin/logs/' . $log_filename, "$log_dataset\n", true);
-              }
-
-            }
-
-
+        $act = $event->data;
+        if (is_array($act)) {
+            [$act] = array_keys($act);
         }
+
+        $this->write((string)$ID, is_scalar($act) ? (string)$act : 'show');
     }
 
+    /**
+     * Log a media file request.
+     */
+    public function logMediaRequest(Event $event, mixed $param): void
+    {
+        $media = is_array($event->data) ? ($event->data['media'] ?? '') : '';
+
+        $this->write(is_scalar($media) ? (string)$media : '', 'media');
+    }
+
+    /**
+     * Assemble the record and hand it to the log facility.
+     */
+    private function write(string $id, string $act): void
+    {
+        if (!$this->getConf('enabled')) return;
+
+        $record = new RequestRecord($this->context($id, $act), $this->options());
+
+        $json = $record->toJson();
+        if ($json === null) return; // excluded namespace
+
+        // the IP goes in the facility's own source column, which puts it in its
+        // own field in the logviewer table rather than inside the JSON blob
+        Logger::getInstance(self::FACILITY)->log($json, null, $record->ip());
+    }
+
+    /**
+     * Collect everything about the current request that may be logged.
+     */
+    private function context(string $id, string $act): array
+    {
+        /* @var dokuwiki\Input\Input $INPUT */
+        global $INPUT;
+
+        $ip = clientIP(true);
+
+        return [
+            'id' => $id,
+            'act' => $act,
+            'ip' => $ip,
+            'user' => $INPUT->server->str('REMOTE_USER'),
+            // reverse DNS blocks the request, so only look it up when asked to
+            'host' => $this->getConf('host_name') ? (string)gethostbyaddr($ip) : '',
+            'query' => $INPUT->server->str('QUERY_STRING'),
+            'ua' => $INPUT->server->str('HTTP_USER_AGENT'),
+        ];
+    }
+
+    /**
+     * The settings RequestRecord needs, read through getConf() so defaults apply.
+     */
+    private function options(): array
+    {
+        return [
+            'ip' => $this->getConf('ip'),
+            'user' => $this->getConf('user'),
+            'host_name' => $this->getConf('host_name'),
+            'query_string' => $this->getConf('query_string'),
+            'user_agent' => $this->getConf('user_agent'),
+            'ns_exclude' => $this->getConf('ns_exclude'),
+        ];
+    }
 }
