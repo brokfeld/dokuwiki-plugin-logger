@@ -1,7 +1,7 @@
-base   logger
-author Jens Brokfeld
-email  geofreak.de@gmail.com
-date   2021-01-10
-name   Logger Plugin
+base   logged
+author tracyhatemice
+email  tracyhatemice@users.noreply.github.com
+date   2026-08-20
+name   Logged Plugin
 desc   This plugin logs every request of DokuWiki. It logs the date, time, ip, username, host name, query string and user agent.
-url    https://www.dokuwiki.org/plugin:logger
+url    https://github.com/tracyhatemice/dokuwiki-plugin-logged
