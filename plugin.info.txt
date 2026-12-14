@@ -1,7 +1,6 @@
 base   logger
 author Jens Brokfeld
-email  geofreak.de@gmail.com
-date   2021-01-10
+date   2026-12-14
 name   Logger Plugin
-desc   This plugin logs every request of DokuWiki. It logs the date, time, ip, username, host name, query string and user agent.
+desc   Logs every page and media request to a CSV file: date, time, IP address, user name, host name, query string and user agent. Passwords and tokens are masked, namespaces can be excluded.
 url    https://www.dokuwiki.org/plugin:logger

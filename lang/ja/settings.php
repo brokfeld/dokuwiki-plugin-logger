@@ -5,13 +5,13 @@
  * @author     Hideaki SAWADA <chuno@live.jp>
  */
 
-$lang['enabled'] = "ログの有効化：";
-$lang['date'] = "ログ日付：";
-$lang['time'] = "ログ時刻：";
-$lang['ip'] = "ログ IP：";
-$lang['user'] = "ログユーザー名：";
-$lang['host_name'] = "ログ PC 名：";
-$lang['query_string'] = "ログクエリ文字列：";
-$lang['user_agent'] = "ログユーザーエージェント（ブラウザ）：";
-$lang['ns_exclude'] = "名前空間を除外する: ";
-$lang['monthly'] = "月次ログファイル: ";
+$lang['enabled'] = "ロガーを有効にする：";
+$lang['date'] = "日付を記録する：";
+$lang['time'] = "時刻を記録する：";
+$lang['ip'] = "IP アドレスを記録する：";
+$lang['user'] = "ログイン中のユーザー名を記録する：";
+$lang['host_name'] = "ホスト名を記録する（リクエストごとに DNS の逆引きを行うため、Wiki の動作が遅くなります）：";
+$lang['query_string'] = "クエリ文字列を記録する（パスワードとトークンは伏せ字になります）：";
+$lang['user_agent'] = "ユーザーエージェント（ブラウザ）を記録する：";
+$lang['ns_exclude'] = "記録から除外する名前空間（セミコロン区切り、例：private;wiki:intern。メディアファイルにも適用されます）：";
+$lang['monthly'] = "月ごとにログファイルを作成する（無効の場合は年ごと）：";
